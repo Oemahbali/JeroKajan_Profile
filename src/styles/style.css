@@ -1,427 +1,80 @@
 @import "tailwindcss";
 
 @theme {
-  --color-jk-deep: #140c08;
-  --color-jk-mid: #2a160f;
-  --color-jk-card: #fff6ea;
-  --color-jk-gold: #b45309;
-  --color-jk-gold-soft: #e8b86d;
-  --color-jk-muted: #7a5b45;
-  --font-sans: "Outfit", sans-serif;
-  --font-serif: "Playfair Display", serif;
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
 }
 
-:root {
-  --bg-deep: #140c08;
-  --bg-mid: #2a160f;
-  --card: #fff6ea;
-  --ink: #2a160f;
-  --muted: #7a5b45;
-  --gold: #b45309;
-  --gold-soft: #e8b86d;
-  --stroke: rgba(122, 62, 27, 0.14);
-  --shadow: 0 28px 70px rgba(0, 0, 0, 0.38);
-  --radius: 28px;
+@plugin "daisyui" {
+  themes: coffee --default;
+  logs: false;
 }
 
-* {
-  box-sizing: border-box;
+/* ==========================================================================
+   Jembatan Glassy UI → tema `coffee`
+   --------------------------------------------------------------------------
+   Glassy UI membawa token warnanya sendiri (--lg-*) yang defaultnya putih
+   dingin / biru. Blok ini memetakannya ke token daisyUI `coffee` yang sama
+   dengan sisa halaman, supaya kaca tidak memperkenalkan palet kedua.
+
+   Sengaja ditulis di LUAR @layer: aturan tanpa layer mengalahkan aturan
+   bawaan liquid.css (yang berada di @layer components) tanpa !important.
+   Hanya token warna + dua token kaca yang dipetakan; safeguard aksesibilitas
+   Glassy UI (prefers-contrast, quality tier) tetap dihormati lewat blok
+   @media di bawah.
+
+   Dua penyimpangan disengaja dari default library, karena tinta `coffee`
+   (#c59f61) jauh lebih gelap dari #f5f5f7 bawaan Glassy UI:
+   1. --lg-glass-brightness diturunkan → shader amber di belakang kaca
+      diredupkan, bukan dibiarkan terang.
+   2. veil putih 8% pada ::before diganti veil cokelat tua buram sebagian.
+      Tanpa ini teks krem berada di atas latar amber yang bergerak dan
+      kontrasnya jatuh ke ~1:1.
+   ========================================================================== */
+html[data-theme="coffee"] {
+  --lg-bg: var(--color-base-200);
+  --lg-foreground: var(--color-base-content);
+  --lg-muted-foreground: var(--color-base-content);
+  --lg-border: oklch(72.354% 0.092 79.129 / 0.22);
+  --lg-control-surface: oklch(72.354% 0.092 79.129 / 0.08);
+  --lg-control-surface-hover: oklch(72.354% 0.092 79.129 / 0.14);
+  --lg-opaque-surface: var(--color-base-100);
+  --lg-overlay-surface: oklch(24% 0.023 329.708 / 0.78);
+  --lg-scrim: oklch(16% 0.019 329.708 / 0.45);
+  --lg-accent: var(--color-primary);
+  --lg-accent-foreground: var(--color-primary-content);
+  --lg-prominent-fill: var(--color-primary);
+  --lg-focus-ring: var(--color-primary);
+  --lg-track: oklch(72.354% 0.092 79.129 / 0.24);
+  --lg-knob: var(--color-base-content);
+
+  --lg-glass-brightness: 0.3;
+  --lg-glass-sat: 1.2;
 }
 
-html,
-body {
-  margin: 0;
-  min-height: 100%;
+.lg-glass-surface::before {
+  background-color: oklch(21% 0.021 329.708 / 0.6);
 }
 
-body {
-  font-family: "Outfit", sans-serif;
-  color: var(--ink);
-  background:
-    radial-gradient(1200px 700px at 50% -10%, #5a2d18 0%, transparent 55%),
-    radial-gradient(800px 500px at 100% 100%, #3a1c12 0%, transparent 50%),
-    linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 100%);
-  overflow-x: hidden;
-}
+/* Kontras yang diminta pengguna: kaca makin buram, teks makin aman. */
+@media (prefers-contrast: more) {
+  html[data-theme="coffee"] {
+    --lg-glass-brightness: 0.22;
+    --lg-muted-foreground: var(--color-base-content);
+  }
 
-.atmosphere {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.glow {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.45;
-}
-
-.glow-a {
-  width: 280px;
-  height: 280px;
-  background: #c45c26;
-  top: -80px;
-  left: 10%;
-}
-
-.glow-b {
-  width: 340px;
-  height: 340px;
-  background: #e8b86d;
-  right: -80px;
-  top: 35%;
-  opacity: 0.22;
-}
-
-.glow-c {
-  width: 260px;
-  height: 260px;
-  background: #7a2e14;
-  bottom: -40px;
-  left: 20%;
-}
-
-.sparkle {
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 236, 210, 0.7) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 78% 12%, rgba(255, 236, 210, 0.55) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 88% 62%, rgba(255, 236, 210, 0.4) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 22% 72%, rgba(255, 236, 210, 0.5) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 46% 40%, rgba(255, 236, 210, 0.35) 50%, transparent 51%);
-}
-
-.page {
-  position: relative;
-  z-index: 1;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 16px 28px;
-}
-
-.card {
-  position: relative;
-  z-index: 2;
-  width: min(420px, 100%);
-  padding: 36px 22px 24px;
-  background: var(--card);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  text-align: center;
-}
-
-#profilePicture {
-  display: inline-flex;
-  margin-bottom: 18px;
-  border-radius: 50%;
-  padding: 4px;
-  background: linear-gradient(135deg, var(--gold), #c45c26 55%, var(--gold-soft));
-  box-shadow: 0 0 0 6px rgba(232, 184, 109, 0.12), 0 12px 30px rgba(0, 0, 0, 0.28);
-  cursor: pointer;
-  border: none;
-  text-decoration: none;
-}
-
-#profilePicture img {
-  display: block;
-  width: 108px;
-  height: 108px;
-  object-fit: cover;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.eyebrow {
-  margin: 0 0 6px;
-  color: var(--gold);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-#userName {
-  margin: 0;
-  font-family: "Playfair Display", serif;
-  font-size: clamp(1.9rem, 5vw, 2.4rem);
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.tagline {
-  margin: 10px auto 26px;
-  max-width: 28ch;
-  color: var(--muted);
-  font-size: 0.98rem;
-  line-height: 1.5;
-}
-
-#links {
-  display: grid;
-  gap: 12px;
-}
-
-.link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  color: var(--ink);
-  text-decoration: none;
-  background: #fff;
-  border: 1px solid var(--stroke);
-  border-radius: 16px;
-  box-shadow: 0 6px 16px rgba(90, 40, 16, 0.06);
-  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.link:hover {
-  border-color: rgba(180, 83, 9, 0.35);
-  box-shadow: 0 10px 22px rgba(90, 40, 16, 0.12);
-}
-
-/* Themed per-link edge colors matching each icon */
-.link {
-  border-width: 1px;
-  border-left: none;
-  padding-left: 16px;
-}
-.link::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 5px;
-  border-radius: 99px;
-  background: var(--gold);
-}
-.link:has(.link-icon.instagram),
-.link--instagram {
-  border-color: rgba(194, 24, 91, 0.28);
-  background: linear-gradient(90deg, rgba(194,24,91,0.07), #fff 32%);
-}
-.link--instagram::before { background: linear-gradient(180deg, #f472b6, #c2185b); }
-.link:has(.link-icon.menu),
-.link--menu {
-  border-color: rgba(180, 83, 9, 0.32);
-  background: linear-gradient(90deg, rgba(180,83,9,0.09), #fff 32%);
-}
-.link--menu::before { background: linear-gradient(180deg, #e8b86d, #b45309); }
-.link:has(.link-icon.map),
-.link--map {
-  border-color: rgba(4, 120, 87, 0.28);
-  background: linear-gradient(90deg, rgba(4,120,87,0.08), #fff 32%);
-}
-.link--map::before { background: linear-gradient(180deg, #6ee7b7, #047857); }
-.link:has(.link-icon.tiktok),
-.link--tiktok {
-  border-color: rgba(15, 118, 110, 0.28);
-  background: linear-gradient(90deg, rgba(15,118,110,0.08), #fff 32%);
-}
-.link--tiktok::before { background: linear-gradient(180deg, #67e8f9, #0f766e); }
-.link--instagram:hover {
-  border-color: #c2185b;
-  box-shadow: 0 10px 22px rgba(194, 24, 91, 0.15);
-}
-.link--menu:hover {
-  border-color: #b45309;
-  box-shadow: 0 10px 22px rgba(180, 83, 9, 0.18);
-}
-.link--map:hover {
-  border-color: #047857;
-  box-shadow: 0 10px 22px rgba(4, 120, 87, 0.15);
-}
-.link--tiktok:hover {
-  border-color: #0f766e;
-  box-shadow: 0 10px 22px rgba(15, 118, 110, 0.15);
-}
-
-.link-icon {
-  width: 42px;
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  font-size: 1.05rem;
-  flex-shrink: 0;
-  position: relative;
-}
-
-.link-icon svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.link-icon.instagram {
-  background: #fde7ef;
-  color: #c2185b;
-}
-
-.link-icon.menu {
-  background: #fde8c8;
-  color: #b45309;
-}
-
-.link-icon.map {
-  background: #d7f5e8;
-  color: #047857;
-}
-
-.link-icon.tiktok {
-  background: #d9f4f6;
-  color: #0f766e;
-}
-
-.link-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  flex: 1;
-  min-width: 0;
-}
-
-.link-text strong {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.link-text small {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.link-arrow {
-  flex-shrink: 0;
-  width: 13px;
-  height: 13px;
-  color: var(--gold);
-  opacity: 0.75;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.link:hover .link-arrow {
-  transform: translate(2px, -2px);
-  opacity: 1;
-}
-
-#hashtag {
-  margin: 22px 0 0;
-  color: var(--gold-soft);
-  font-size: 0.9rem;
-  letter-spacing: 0.04em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-
-#hashtag .heart {
-  color: #e11d48;
-}
-
-/* Modal styles handled cleanly by React + Framer Motion */
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(8, 4, 2, 0.76);
-  backdrop-filter: blur(6px);
-  padding: 16px;
-}
-
-.popup {
-  position: relative;
-  width: min(380px, calc(100% - 20px));
-  background: var(--card);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 24px;
-  overflow: hidden;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-}
-
-.popup-photo {
-  display: flex;
-  justify-content: center;
-  padding: 28px 28px 0;
-}
-
-.popup-photo a {
-  display: flex;
-  justify-content: center;
-}
-
-.popup-photo img {
-  display: block;
-  width: 168px;
-  height: 168px;
-  object-fit: cover;
-  border-radius: 50%;
-  border: 4px solid #edc48a;
-  background: #fff;
-}
-
-.popup-quote {
-  margin: 0;
-  padding: 18px 20px 22px;
-  text-align: center;
-  color: var(--ink);
-  font-size: 1rem;
-  font-weight: 500;
-}
-
-.popup-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 246, 234, 0.92);
-  color: var(--ink);
-  border: none;
-  cursor: pointer;
-  font-size: 1.5rem;
-  line-height: 1;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.popup-close:hover {
-  background: var(--gold);
-  color: #fff6ea;
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
+  .lg-glass-surface::before {
+    background-color: oklch(21% 0.021 329.708 / 0.82);
   }
 }
 
-/* ===== Seasonal Backdrop (auto: hujan / kemarau) ===== */
-.season-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
+/* Gerak hanya untuk umpan balik; framer-motion juga membaca preferensi ini. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
