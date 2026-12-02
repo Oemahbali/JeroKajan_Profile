@@ -1,6 +1,12 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import SeasonalBackdrop from "./SeasonalBackdrop";
+import { useRef } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { GlassPanel } from "@/components/glassyui/glass-panel";
+import { GlassProvider } from "@/components/glassyui/glass-provider";
+import { Component as StripeBackdrop } from "@/components/ui/stripe-like-gradient-shader";
+
+// GlassPanel forwards its ref, so Framer Motion can drive the entrance without
+// adding a wrapper element that would break the glass stacking context.
+const MotionGlassPanel = motion.create(GlassPanel);
 
 interface LinkItem {
   id: string;
@@ -86,25 +92,25 @@ const getIconOpeningAnimation = (type: LinkItem["type"], delay: number) => {
       return {
         initial: { scale: 0, y: -18, opacity: 0 },
         animate: { scale: [0, 1.12, 0.97, 1], y: [-18, 0, -4, 0], opacity: 1 },
-        transition: { delay: delay + 0.1, duration: 0.7, ease: "easeOut" },
+        transition: { delay: delay + 0.1, duration: 0.7, ease: "easeOut" as const },
       };
     case "tiktok":
       return {
         initial: { scale: 0, rotate: -18, opacity: 0 },
         animate: { scale: [0, 1.15, 0.94, 1], rotate: [-18, 8, -4, 0], opacity: 1 },
-        transition: { delay: delay + 0.1, duration: 0.65, ease: "easeOut" },
+        transition: { delay: delay + 0.1, duration: 0.65, ease: "easeOut" as const },
       };
     case "instagram":
       return {
         initial: { scale: 0, rotate: -35, opacity: 0 },
         animate: { scale: [0, 1.12, 0.96, 1], rotate: [-35, 10, -4, 0], opacity: 1 },
-        transition: { delay: delay + 0.08, duration: 0.6, ease: "easeOut" },
+        transition: { delay: delay + 0.08, duration: 0.6, ease: "easeOut" as const },
       };
     case "menu":
       return {
         initial: { scale: 0, rotate: 25, opacity: 0 },
         animate: { scale: [0, 1.12, 0.96, 1], rotate: [25, -10, 4, 0], opacity: 1 },
-        transition: { delay: delay + 0.1, duration: 0.6, ease: "easeOut" },
+        transition: { delay: delay + 0.1, duration: 0.6, ease: "easeOut" as const },
       };
   }
 };
@@ -124,61 +130,8 @@ const getIconHoverAnimation = (type: LinkItem["type"]) => {
 };
 
 export default function ProfileCard() {
-  const [isPopupOpen, setIsPopupOpen] = useState(false);
   const reduceMotion = useReducedMotion();
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  const closePopup = useCallback(() => setIsPopupOpen(false), []);
-
-  // Dialog behavior: initial focus, focus trap, Escape, scroll lock, focus return.
-  useEffect(() => {
-    if (!isPopupOpen) return;
-
-    const opener = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closePopup();
-        return;
-      }
-      if (event.key !== "Tab" || !panelRef.current) return;
-
-      const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-      );
-      if (focusable.length === 0) {
-        event.preventDefault();
-        panelRef.current.focus();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-
-      if (event.shiftKey && (active === first || active === panelRef.current)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      opener?.focus();
-    };
-  }, [isPopupOpen, closePopup]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const fadeIn = (delay: number, distance = 12) =>
     reduceMotion
@@ -190,193 +143,187 @@ export default function ProfileCard() {
         };
 
   return (
-    <div className="page">
-      <SeasonalBackdrop />
-      {/* Main Profile Card */}
-      <motion.section
-        className="card"
-        aria-hidden={isPopupOpen || undefined}
-        inert={isPopupOpen || undefined}
-        initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={reduceMotion ? { duration: 0 } : { duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      >
-        {/* Profile Picture */}
-        <motion.button
-          id="profilePicture"
-          type="button"
-          onClick={() => setIsPopupOpen(true)}
-          aria-label="Lihat logo Jero Kajanan"
-          initial={reduceMotion ? false : { scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : { type: "spring", stiffness: 260, damping: 20, delay: 0.1 }
-          }
-          whileHover={reduceMotion ? undefined : { scale: 1.04 }}
-          whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+    <GlassProvider defaultTheme="dark">
+      <div className="relative flex min-h-screen w-full items-center justify-center bg-base-200 px-4 py-10 selection:bg-primary selection:text-primary-content sm:px-6">
+        {/* Animated backdrop: the glass above blurs and dims this shader */}
+        <StripeBackdrop className="pointer-events-none absolute inset-0 h-full w-full" />
+
+        {/* Main profile card: smoked glass over the animated shader */}
+        <MotionGlassPanel
+          variant="card"
+          preset="standard"
+          elevation="raised"
+          className="relative z-10 w-full max-w-sm p-0 text-base-content"
+          initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         >
-          <picture>
-            <source srcSet="/photo/logo-108w.webp 1x, /photo/logo-216w.webp 2x" type="image/webp" />
-            <source srcSet="/photo/logo.avif 1x" type="image/avif" />
-            <img
-              src="/photo/logo-optimized.png"
-              alt="Logo Jero Kajanan"
-              width={108}
-              height={108}
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-            />
-          </picture>
-        </motion.button>
-
-        {/* Text Header */}
-        <motion.p className="eyebrow" {...fadeIn(0.18, 8)}>
-          Kuliner rumahan
-        </motion.p>
-
-        <motion.h1 id="userName" {...fadeIn(0.24)}>
-          Jero Kajanan
-        </motion.h1>
-
-        <motion.p className="tagline" {...fadeIn(0.3, 8)}>
-          rasa yang bikin kangen pulang.
-        </motion.p>
-
-        {/* Navigation Links */}
-        <nav id="links" aria-label="Tautan Jero Kajanan">
-          {links.map((link, index) => {
-            const cardDelay = 0.3 + index * 0.08;
-            const iconAnim = getIconOpeningAnimation(link.type, cardDelay);
-            const iconHover = getIconHoverAnimation(link.type);
-
-            return (
-              <motion.a
-                key={link.id}
-                className={`link group link--${link.type}`}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={
-                  reduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.4, delay: cardDelay, ease: [0.22, 1, 0.36, 1] }
-                }
-                whileHover={reduceMotion ? undefined : { y: -2 }}
-                whileTap={reduceMotion ? undefined : { scale: 0.99 }}
-              >
-                {/* Icon Container */}
-                <span className={`link-icon ${link.type}`}>
-                  <motion.svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    focusable="false"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.8}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    initial={reduceMotion ? false : iconAnim.initial}
-                    animate={reduceMotion ? undefined : iconAnim.animate}
-                    transition={iconAnim.transition}
-                    whileHover={reduceMotion ? undefined : iconHover}
-                  >
-                    <LinkGlyph type={link.type} />
-                  </motion.svg>
-                </span>
-
-                {/* Link Text */}
-                <span className="link-text">
-                  <strong>{link.title}</strong>
-                  <small>{link.subtitle}</small>
-                </span>
-
-                {/* External link marker */}
-                <svg
-                  className="link-arrow"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  focusable="false"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M15 3h6v6" />
-                  <path d="M10 14 21 3" />
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                </svg>
-              </motion.a>
-            );
-          })}
-        </nav>
-      </motion.section>
-
-      {/* Credit line */}
-      <motion.p id="hashtag" {...fadeIn(0.7)} aria-hidden={isPopupOpen || undefined} inert={isPopupOpen || undefined}>
-        #MadeWith<span className="heart">❤</span>
-      </motion.p>
-
-      {/* Profile popup */}
-      <AnimatePresence>
-        {isPopupOpen && (
-          <motion.div
-            className="overlay"
-            role="presentation"
-            initial={reduceMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.2 }}
-            onClick={closePopup}
-          >
-            <motion.div
-              className="popup"
-              ref={panelRef}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="popup-title"
-              tabIndex={-1}
-              initial={reduceMotion ? false : { scale: 0.94, opacity: 0 }}
+          <div className="card-body items-center gap-0 text-center">
+            {/* Logo: the single point where `primary` is used */}
+            <motion.button
+              type="button"
+              onClick={() => dialogRef.current?.showModal()}
+              aria-label="Lihat logo Jero Kajanan"
+              className="avatar mb-4 cursor-pointer rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              initial={reduceMotion ? false : { scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={reduceMotion ? { opacity: 1 } : { scale: 0.96, opacity: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
-              onClick={(e) => e.stopPropagation()}
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 260, damping: 20, delay: 0.1 }
+              }
+              whileHover={reduceMotion ? undefined : { scale: 1.04 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
             >
-              <div className="popup-photo">
-                <a href="/photo/logo-optimized.png" target="_blank" rel="noopener noreferrer">
-                  <picture>
-                    <source srcSet="/photo/logo-168w.webp 1x, /photo/logo-336w.webp 2x" type="image/webp" />
-                    <source srcSet="/photo/logo.avif 1x" type="image/avif" />
-                    <img
-                      src="/photo/logo-optimized.png"
-                      alt="Logo Jero Kajanan"
-                      width={168}
-                      height={168}
-                    />
-                  </picture>
-                </a>
+              <div className="w-24 rounded-full ring ring-primary ring-offset-2 ring-offset-base-100">
+                <picture>
+                  <source srcSet="/photo/logo-108w.webp 1x, /photo/logo-216w.webp 2x" type="image/webp" />
+                  <img
+                    src="/photo/logo-optimized.png"
+                    alt="Logo Jero Kajanan"
+                    width={108}
+                    height={108}
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                </picture>
               </div>
-              <p className="popup-quote" id="popup-title">
-                Selamat datang di Jero Kajanan 😋
-              </p>
-              <button
-                ref={closeButtonRef}
-                className="popup-close"
-                type="button"
-                onClick={closePopup}
-                aria-label="Tutup"
-              >
-                &times;
+            </motion.button>
+
+            <motion.h1
+              {...fadeIn(0.18)}
+              className="font-display text-3xl font-bold tracking-tight text-base-content"
+            >
+              Jero Kajanan
+            </motion.h1>
+
+            <motion.p {...fadeIn(0.24, 8)} className="mt-1 text-sm text-base-content/85">
+              rasa yang bikin kangen pulang.
+            </motion.p>
+
+            <span className="badge badge-outline badge-sm mt-3">Masakan rumahan</span>
+
+            <div className="divider my-3 text-xs font-medium tracking-wide text-base-content/85">
+              Tautan
+            </div>
+
+            <nav aria-label="Tautan Jero Kajanan" className="w-full">
+              <ul className="menu w-full gap-2 p-0">
+                {links.map((link, index) => {
+                  const cardDelay = 0.3 + index * 0.08;
+                  const iconAnim = getIconOpeningAnimation(link.type, cardDelay);
+                  const iconHover = getIconHoverAnimation(link.type);
+
+                  return (
+                    <motion.li
+                      key={link.id}
+                      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={
+                        reduceMotion
+                          ? { duration: 0 }
+                          : { duration: 0.4, delay: cardDelay, ease: [0.22, 1, 0.36, 1] }
+                      }
+                    >
+                      <a
+                        className="group flex items-center gap-3 rounded-box border border-base-300 bg-base-200 px-4 py-3 transition-colors hover:border-primary/40 hover:bg-base-300 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100"
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span className="grid size-10 shrink-0 place-items-center rounded-field bg-base-300 text-base-content group-hover:text-primary">
+                          <motion.svg
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                            focusable="false"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={1.8}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="size-5"
+                            initial={reduceMotion ? false : iconAnim.initial}
+                            animate={
+                              reduceMotion
+                                ? { opacity: 1, scale: 1, rotate: 0, x: 0, y: 0 }
+                                : iconAnim.animate
+                            }
+                            transition={reduceMotion ? { duration: 0 } : iconAnim.transition}
+                            whileHover={reduceMotion ? undefined : iconHover}
+                          >
+                            <LinkGlyph type={link.type} />
+                          </motion.svg>
+                        </span>
+
+                        <span className="flex min-w-0 flex-1 flex-col items-start text-left">
+                          <strong className="text-sm font-semibold text-base-content">{link.title}</strong>
+                          <small className="text-xs text-base-content/85">{link.subtitle}</small>
+                        </span>
+
+                        <svg
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          focusable="false"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="size-4 shrink-0 text-base-content/70 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                        >
+                          <path d="M15 3h6v6" />
+                          <path d="M10 14 21 3" />
+                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                        </svg>
+                      </a>
+                    </motion.li>
+                  );
+                })}
+              </ul>
+            </nav>
+          </div>
+        </MotionGlassPanel>
+
+        {/* Enlarged logo. Native <dialog> supplies focus trap, Escape and backdrop close. */}
+        <dialog ref={dialogRef} className="modal" aria-labelledby="popup-title">
+          <div className="modal-box relative flex flex-col items-center gap-4 text-center">
+            <form method="dialog" className="absolute right-2 top-2">
+              <button className="btn btn-circle btn-ghost btn-sm" type="submit" aria-label="Tutup">
+                &#10005;
               </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+            </form>
+
+            <a
+              href="/photo/logo-optimized.png"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="avatar"
+            >
+              <div className="w-40 rounded-full ring ring-primary ring-offset-2 ring-offset-base-100">
+                <picture>
+                  <source srcSet="/photo/logo-168w.webp 1x, /photo/logo-336w.webp 2x" type="image/webp" />
+                  <img
+                    src="/photo/logo-optimized.png"
+                    alt="Logo Jero Kajanan"
+                    width={168}
+                    height={168}
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                </picture>
+              </div>
+            </a>
+
+            <h3 id="popup-title" className="font-display text-lg font-semibold text-base-content">
+              Selamat datang di Jero Kajanan.
+            </h3>
+          </div>
+          <form method="dialog" className="modal-backdrop">
+            <button aria-label="Tutup">close</button>
+          </form>
+        </dialog>
+      </div>
+    </GlassProvider>
   );
 }
